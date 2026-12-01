@@ -1,7 +1,8 @@
 
 # Imports ----------------------------------------------------------------------
 import os.path
-from typing import List
+from typing import List, Union
+from pathlib import Path
 import glob
 import numpy as np
 import ctypes
@@ -9,7 +10,7 @@ import ctypes
 
 # Main -------------------------------------------------------------------------
 def compute_weights(
-        msa_path: str,
+        msa_path: Union[str, Path],
         msa_len: int,
         msa_depth: int,
         seqid: float=0.80,
@@ -34,6 +35,7 @@ def compute_weights(
     """
 
     # Guardians
+    msa_path = str(msa_path)
     assert msa_path.endswith(".fasta"), f"ERROR in compute_weights(): msa_path='{msa_path}' should end with '.fasta'."
     assert os.path.exists(msa_path), f"ERROR in compute_weights('{msa_path}'): msa_path='{msa_path}' files does not exist."
     assert 0.0 < seqid < 1.0, f"ERROR in compute_weights('{msa_path}'): seqid={seqid} (for clustering to compute weights) should be in [0, 1] excluded."
@@ -91,10 +93,11 @@ def compute_weights(
     return weights
 
 
-def write_weights(weights: List[float], weights_path: str) -> None:
+def write_weights(weights: List[float], weights_path: Union[str, Path]) -> None:
     """Read weights list from a file."""
 
     # Guardians
+    weights_path = str(weights_path)
     assert os.path.isdir(os.path.dirname(weights_path)), f"ERROR in write_weights(): directory of weights_path='{weights_path}' does not exist."
     assert len(weights) > 0, f"ERROR in write_weights(): weigths list can not be of length zero."
 
@@ -104,10 +107,11 @@ def write_weights(weights: List[float], weights_path: str) -> None:
         fs.write(weights_str)
 
 
-def read_weights(weights_path: str) -> List[float]:
+def read_weights(weights_path: Union[str, Path]) -> List[float]:
     """Write weights list to a file."""
 
     # Guardians (for input)
+    weights_path = str(weights_path)
     assert os.path.isfile(weights_path), f"ERROR in read_weights(): weights_path='{weights_path}' file does not exist."
 
     # Read from file

@@ -2,6 +2,7 @@
 # Imports ----------------------------------------------------------------------
 import os.path
 from typing import List, Union
+from pathlib import Path
 from rsalor.sequence import AminoAcid
 from rsalor.sequence import Mutation
 
@@ -135,10 +136,11 @@ class Sequence:
         return True
 
     # IO Methods ---------------------------------------------------------------
-    def write(self, fasta_path: str) -> "Sequence":
+    def write(self, fasta_path: Union[str, Path]) -> "Sequence":
         """Save sequence in a FASTA file."""
 
         # Guardians
+        fasta_path = str(fasta_path)
         fasta_path = os.path.abspath(fasta_path)
         assert os.path.isdir(os.path.dirname(fasta_path)), f"ERROR in Sequence('{self.name}').write(): directory of '{fasta_path}' does not exists."
         assert fasta_path.endswith(".fasta"), f"ERROR in Sequence('{self.name}').write(): fasta_path='{fasta_path}' should end with '.fasta'."

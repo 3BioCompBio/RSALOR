@@ -3,10 +3,11 @@
 import os.path
 from os import remove
 from typing import Union
+from pathlib import Path
 from Bio import SeqIO
 
 # MSA files processing functions -----------------------------------------------
-def ali_to_fasta(input_path: str, output_path: str, delete_input: bool=False) -> Union[None, str]:
+def ali_to_fasta(input_path: Union[str, Path], output_path: Union[str, Path], delete_input: bool=False) -> Union[None, str]:
     """Convert '.ali' (Stickholm format) file to a '.fasta' file.
         * Then, deletes input '.ali' file if required.
         * Returns output_path or None if execution failed.
@@ -14,6 +15,8 @@ def ali_to_fasta(input_path: str, output_path: str, delete_input: bool=False) ->
     """
 
     # Guardians
+    input_path = str(input_path)
+    output_path = str(output_path)
     error_log = f"ERROR in ali_to_fasta(): "
     error_log += f"\n * input_path  : '{input_path}'"
     error_log += f"\n * output_path : '{output_path}'\n"
@@ -58,8 +61,9 @@ def ali_to_fasta(input_path: str, output_path: str, delete_input: bool=False) ->
     return output_path
 
 # Dependency -------------------------------------------------------------------
-def is_nonempty_file(input_path: str) -> bool:
+def is_nonempty_file(input_path: Union[str, Path]) -> bool:
     """Check if 'input_path' is an existing non-empty file."""
+    input_path = str(input_path)
     if not os.path.isfile(input_path):
         return False
     with open(input_path, "r") as fs:

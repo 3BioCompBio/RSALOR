@@ -4,6 +4,7 @@ import os
 import gzip
 import warnings
 from typing import Union, List, Dict
+from pathlib import Path
 from Bio.PDB import PDBParser, MMCIFParser
 from Bio.PDB.Polypeptide import PPBuilder
 from Bio.PDB.Structure import Structure as BPStructure
@@ -71,12 +72,12 @@ class Structure:
     # Constructor --------------------------------------------------------------
     def __init__(
             self,
-            pdb_path: str,
+            pdb_path: Union[str, Path],
             chain: Union[str, None],
             ignore_hydrogen_atoms: bool=True,
             rsa_solver=None, # deprecated, kept to not break existing codes
             rsa_solver_path=None, # deprecated, kept to not break existing codes
-            rsa_cache_path: Union[None, str]=None,
+            rsa_cache_path: Union[None, str, Path]=None,
             verbose: Union[bool, Logger]=False,
         ):
         """Structure object for parsing Residues from ATOM lines and assign RSA (using Shrake & Rupley).
@@ -124,7 +125,7 @@ class Structure:
         self.ignore_hydrogen_atoms = bool(ignore_hydrogen_atoms)
         self.rsa_solver = None # deprecated, kept to not break existing codes
         self.rsa_solver_path = None # deprecated, kept to not break existing codes
-        self.rsa_cache_path = rsa_cache_path
+        self.rsa_cache_path = str(rsa_cache_path) if rsa_cache_path is not None else None
         self.verbose = self.logger.verbose
 
         # Parse structure
@@ -163,10 +164,11 @@ class Structure:
 
 
     # RSA cache -----------------------------------------------------------------
-    def read_rsa_map(self, file_path: str) -> Dict[str, float]:
+    def read_rsa_map(self, file_path: Union[str, Path]) -> Dict[str, float]:
         """Read rsa_map cache file and return RSA mapping: {resid: str => RSA: float}."""
 
         # Guardians
+        file_path = str(file_path)
         if not os.path.isfile(file_path):
             raise FileNotFoundError(f"ERROR in {self}.read_rsa_map(): RSA cache file file_path='{file_path}' does not exist.")
 
@@ -190,10 +192,11 @@ class Structure:
         """
         return {res.resid: res.rsa for res in self.residues if res.rsa is not None}
         
-    def write_rsa_map(self, file_path: str) -> None:
+    def write_rsa_map(self, file_path: Union[str, Path]) -> None:
         """Write rsa_map to a cache file."""
 
         # Init file system
+        file_path = str(file_path)
         dir_path = os.path.dirname(file_path)
         if not os.path.isdir(dir_path):
             os.mkdir(dir_path)
@@ -209,12 +212,12 @@ class Structure:
 
     # Dependencies --------------------------------------------------------------
     @classmethod
-    def has_valid_extention(cls, pdb_path: str) -> bool:
+    def has_valid_extention(cls, pdb_path: Union[str, Path]) -> bool:
         """Return True if 'pdb_path' has a file extention amoung Structure.ACCEPTED_EXTENTIONS."""
         return any([str(pdb_path).endswith(f".{ext}") for ext in cls.ACCEPTED_EXTENTIONS])
 
     @classmethod
-    def get_pdb_name(clf, pdb_path: str) -> str:
+    def get_pdb_name(clf, pdb_path: Union[str, Path]) -> str:
         """Get 'pdb_name' from 'pdb_path' by removing file extention and directory prefix."""
         pdb_name = os.path.basename(str(pdb_path))
         for ext in clf.ACCEPTED_EXTENTIONS:
@@ -224,7 +227,7 @@ class Structure:
         return pdb_name
 
     @classmethod
-    def read_biopython_structure(cls, pdb_path: str) -> BPStructure:
+    def read_biopython_structure(cls, pdb_path: Union[str, Path]) -> BPStructure:
         """Return a BioPython Structure object from 'pdb_path' path to a 3D structure file.
             - handle '.pdb', '.ent' and '.cif' formats
             - handle '.gz' compressed files

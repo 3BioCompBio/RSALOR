@@ -3,6 +3,7 @@
 import os.path
 from os import cpu_count
 from typing import Union, List, Dict, Literal, Callable
+from pathlib import Path
 import tempfile
 import numpy as np
 from rsalor.utils import time_str
@@ -39,8 +40,8 @@ class MSA:
     # Constructor --------------------------------------------------------------
     def __init__(
             self,
-            msa_path: str,
-            pdb_path: Union[None, str]=None,
+            msa_path: Union[str, Path],
+            pdb_path: Union[None, str, Path]=None,
             chain: Union[None, str]=None,
             ignore_hydrogen_atoms: bool=True,
             theta_regularization: float=0.01,
@@ -50,12 +51,12 @@ class MSA:
             seqid_weights: Union[None, float]=0.80,
             min_seqid: Union[None, float]=0.35,
             num_threads: int=1,
-            rsa_solver=None,
-            rsa_solver_path=None,
-            trimmed_msa_path: Union[None, str]=None,
+            rsa_solver=None, # deprecated, kept to not break existing codes
+            rsa_solver_path=None, # deprecated, kept to not break existing codes
+            trimmed_msa_path: Union[None, str, Path]=None,
             allow_msa_overwrite: bool=False,
-            weights_cache_path: Union[None, str]=None,
-            rsa_cache_path: Union[None, str]=None,
+            weights_cache_path: Union[None, str, Path]=None,
+            rsa_cache_path: Union[None, str, Path]=None,
             verbose: bool=False,
             disable_warnings: bool=False,
             name: Union[None, str]=None,
@@ -106,7 +107,7 @@ class MSA:
         self._verify_input_msa_path(msa_path)
 
         # Fill basic properties
-        self.msa_path: str = msa_path
+        self.msa_path: str = str(msa_path)
         self.msa_filename: str = os.path.basename(self.msa_path)
         self.name: str = name
         if self.name is None:
@@ -114,12 +115,12 @@ class MSA:
                 if self.msa_filename.endswith(f".{extention}"):
                     self.name = self.msa_filename.removesuffix(f".{extention}")
                     break
-        self.pdb_path: str = pdb_path
+        self.pdb_path: str = str(pdb_path) if pdb_path is not None else None
         self.chain: str = chain
         self.ignore_hydrogen_atoms = bool(ignore_hydrogen_atoms)
         self.rsa_solver = rsa_solver # deprecated, kept to not break existing codes
         self.rsa_solver_path = rsa_solver_path # deprecated, kept to not break existing codes
-        self.rsa_cache_path: str = rsa_cache_path
+        self.rsa_cache_path: Union[None, str] = str(rsa_cache_path) if rsa_cache_path is not None else None
         self.theta_regularization: float = theta_regularization
         self.n_regularization: float = n_regularization
         self.remove_redundant_sequences: bool = remove_redundant_sequences
@@ -127,8 +128,8 @@ class MSA:
         self.seqid_weights: Union[None, float] = seqid_weights
         self.min_seqid: Union[None, float] = min_seqid
         self.num_threads: int = num_threads
-        self.weights_cache_path: str = weights_cache_path
-        self.trimmed_msa_path: Union[None, str] = trimmed_msa_path
+        self.weights_cache_path: Union[None, str] = str(weights_cache_path) if weights_cache_path is not None else None
+        self.trimmed_msa_path: Union[None, str] = str(trimmed_msa_path) if trimmed_msa_path is not None else None
         self.allow_msa_overwrite: bool = allow_msa_overwrite
         self.verbose: bool = verbose
         self.disable_warnings: bool = disable_warnings
@@ -820,7 +821,7 @@ class MSA:
     
     def save_scores(
             self,
-            scores_path: str,
+            scores_path: Union[str, Path],
             round_digit: Union[None, int]=None,
             sep: str=";",
             missing_value: Union[None, str]="XXX",
@@ -839,6 +840,7 @@ class MSA:
         """
         
         # Compute scores
+        scores_path = str(scores_path)
         scores = self.get_scores(round_digit)
 
         # Log
@@ -869,10 +871,11 @@ class MSA:
 
 
     # IO Methods ---------------------------------------------------------------
-    def write(self, msa_path: str) -> "MSA":
+    def write(self, msa_path: Union[str, Path]) -> "MSA":
         """Save MSA to a FASTA MSA file."""
 
         # Guardians
+        msa_path = str(msa_path)
         msa_path = os.path.abspath(msa_path)
         assert os.path.isdir(os.path.dirname(msa_path)), f"{self.error_prefix}.write(): directory of msa_path='{msa_path}' does not exists."
         assert msa_path.endswith(".fasta"), f"{self.error_prefix}.write(): msa_path='{msa_path}' should end with '.fasta'."
@@ -886,10 +889,11 @@ class MSA:
     # Guardians Dependencies ---------------------------------------------------
     # Helpers to verify coherence of inputs and current state
 
-    def _verify_input_msa_path(self, msa_path: str) -> None:
+    def _verify_input_msa_path(self, msa_path: Union[str, Path]) -> None:
         """For correct format and existance of input msa_path."""
 
         # Existance
+        msa_path = str(msa_path)
         assert os.path.exists(msa_path), f"{self.error_prefix}: msa_path='{msa_path}' files does not exist."
 
         # Hint for '.ali' format

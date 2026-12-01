@@ -38,6 +38,9 @@ def time_str(n_sec: float) -> str:
     
 def find_file(path_list: List[str], is_software: bool, name: str, description: Union[str, None]=None, verbose: bool=False,) -> str:
     """Find first existing file among path_list."""
+
+    # Assure path_list are all strings
+    path_list = [str(p) for p in path_list]
     
     # Find valid path among candidates
     output_path = None

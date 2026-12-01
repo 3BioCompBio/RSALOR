@@ -3,6 +3,7 @@
 import os.path
 import csv
 from typing import Union, Tuple, List, Dict, Callable
+from pathlib import Path
 import numpy as np
 
 
@@ -276,10 +277,11 @@ class CSV:
             print("  ...")
     
     # IO -----------------------------------------------------------------------
-    def write(self, output_path: str):
+    def write(self, output_path: Union[str, Path]):
         """Save to file."""
 
         # Guardians
+        output_path = str(output_path)
         output_path = os.path.abspath(output_path)
         assert any([output_path.endswith(f".{extention}")] for extention in CSV.ALLOWED_EXTENTIONS), f"ERROR in {self}.write('{output_path}'): extention sould be among {CSV.ALLOWED_EXTENTIONS})."
         assert os.path.isdir(os.path.dirname(output_path)), f"ERROR in {self}.write('{output_path}'): destination folder does not exists."
@@ -299,10 +301,11 @@ class CSV:
             fs.write("\n".join(str_lines))
         return self
     
-    def read(self, input_path: str, col_types: Dict[str, type]={}, col_default: dict={}):
+    def read(self, input_path: Union[str, Path], col_types: Dict[str, type]={}, col_default: dict={}):
         """Read from file."""
 
         # Guardians
+        input_path = str(input_path)
         assert any([input_path.endswith(f".{extention}")] for extention in CSV.ALLOWED_EXTENTIONS), f"ERROR in {self}.read('{input_path}'): extention sould be among {CSV.ALLOWED_EXTENTIONS})."
         assert os.path.isfile(input_path), f"ERROR in {self}.read('{input_path}'): input_path file does not exists."
 
