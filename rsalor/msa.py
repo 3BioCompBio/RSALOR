@@ -685,6 +685,50 @@ class MSA:
                     dE_arr[i] = rsa_factor * dE
 
         return dE_arr
+
+    def eval_sequence(
+            self,
+            sequence: str,
+            metric: Literal["LOR", "LR"]="LOR",
+            use_rsa_factor: bool=False,
+        ) -> List[float]:
+        """Return evolutionary statistical energy E(s) of the sequence s (according to LOR, LR, RSA*LOR or RSA*LR).
+        Lower energy E(s) means more favorable sequence s.
+
+        Arguments:
+
+            sequence (str):                input sequence to evaluate
+            metric (str, 'LOR'):           'LOR' or 'LR' to specify which metric to compute
+            use_rsa_factor (bool, False):  set True to multiply the score by the RSA factor at this position
+        """
+
+        # Guardians
+        if len(sequence) != self.length:
+            raise ValueError(
+                f"{self.error_prefix}.eval_sequence(): "
+                f"length of input sequence ({len(sequence)}) shoud be equal to length of MSA ({self.length})."
+            )
+        ALLOWED_METRICS = ["LOR", "LR"]
+        if metric not in ALLOWED_METRICS:
+            raise ValueError(
+                f"{self.error_prefix}.eval_sequence(): "
+                f"metric='{metric}' should be in {ALLOWED_METRICS}."
+            )
+
+        # Set metric
+        E_matrix = self.LOR if metric == "LOR" else self.LR
+
+        # Compute energy array
+        positions = np.arange(0, len(sequence), 1, dtype=int)
+        aas = np.array([AminoAcid.ONE_2_ID.get(aa, AminoAcid.GAP_ID) for aa in sequence])
+        Earr = E_matrix[positions, aas]
+
+        # Weight by RSA
+        if use_rsa_factor:
+            Earr = Earr * np.array(self.rsa_factor_array)
+
+        # Return Energy
+        return -np.sum(Earr)
     
     def get_scores(
             self,
