@@ -75,6 +75,7 @@ class Structure:
             pdb_path: Union[str, Path],
             chain: Union[str, None],
             ignore_hydrogen_atoms: bool=True,
+            ignore_water_atoms: bool=True,
             rsa_solver=None, # deprecated, kept to not break existing codes
             rsa_solver_path=None, # deprecated, kept to not break existing codes
             rsa_cache_path: Union[None, str, Path]=None,
@@ -86,6 +87,7 @@ class Structure:
             pdb_path (str):                                   path to PDB file
             chain (str | None):                               target chain in the PDB (or None to ignore)
             ignore_hydrogen_atoms (bool=Tue):                 ignore hydrogen atoms to compute RSA
+            ignore_water_atoms (bool=True):                   ignore water atoms to compute RSA
             rsa_cache_path (None | str=None):                 path to write/read to/from RSA values
             verbose (bool=False):                             set True for logs or provide Logger instance
         """
@@ -123,6 +125,7 @@ class Structure:
         else:
             self.name = self.pdb_name
         self.ignore_hydrogen_atoms = bool(ignore_hydrogen_atoms)
+        self.ignore_water_atoms = bool(ignore_water_atoms)
         self.rsa_solver = None # deprecated, kept to not break existing codes
         self.rsa_solver_path = None # deprecated, kept to not break existing codes
         self.rsa_cache_path = str(rsa_cache_path) if rsa_cache_path is not None else None
@@ -279,6 +282,16 @@ class Structure:
                             atoms_to_remove.append(atom_id)
                     for atom_id in atoms_to_remove:
                         bp_residue.detach_child(atom_id)
+
+        # Remove water atoms
+        # -> do before evaluating RSA because biopython ShrakeRupley() consider them to compute SASA
+        # -> majority of 3D structures do not have them, but some do and this might disturb RSA computation in rare cases
+        if self.ignore_water_atoms:
+            for bp_chain in bp_model_0:
+                residues = list(bp_chain.get_residues())
+                for residue in residues:
+                    if residue.resname == "HOH":
+                        bp_chain.detach_child(residue.id)
 
         # Compute ASA
         rsa_map = None
